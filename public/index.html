@@ -311,6 +311,7 @@ body.typing .scrollcue{display:none}
 .picgrid button:focus-visible{outline:3px solid #1a5fd0}
 #crop{z-index:12}
 #tour{z-index:13}
+#guide{z-index:13;padding:0}#guide .gsheet{background:#fff;width:100%;height:100%;display:flex;flex-direction:column}#guide .gbar{display:flex;gap:10px;align-items:center;padding:10px 14px;padding-top:calc(10px + env(safe-area-inset-top));border-bottom:1px solid #d5dcea;color:#16223a}#guide .gbar b{flex:1}#guide iframe{flex:1;border:0;width:100%}
 #tourBody{font-size:18px;line-height:1.5;margin:0}
 #tourWhere{font-weight:700}
 .sheet.crop{max-width:560px;gap:12px}
@@ -412,6 +413,7 @@ body.typing .scrollcue{display:none}
   <div class="sheet">
     <h2 id="grownH">Grown-ups</h2>
     <button class="btn" id="tourBtn" type="button">Quick tour: what everything does</button>
+    <button class="btn" id="guideBtn" type="button">Full guide to share with your care team</button>
     <details class="sec" open>
       <summary><b>1. Stage and name</b><span>Which board your child sees, and their name</span></summary>
     <div class="row">
@@ -844,6 +846,13 @@ body.typing .scrollcue{display:none}
   </div>
 </div>
 
+<div class="panel" id="guide" role="dialog" aria-label="Guide for families and care teams">
+  <div class="gsheet">
+    <div class="gbar"><b>Guide</b><button class="btn" id="guideShare" type="button">Share</button><button class="btn primary" id="guideClose" type="button">Close</button></div>
+    <small id="guideMsg" role="status" hidden style="padding:6px 14px;color:#16223a"></small>
+    <iframe id="guideFrame" title="Guide for families and care teams"></iframe>
+  </div>
+</div>
 <div class="panel" id="tour" role="dialog" aria-label="Quick tour for grown-ups">
   <div class="sheet wb">
     <div>
@@ -1563,7 +1572,7 @@ var NSP = NATIVE && window.Capacitor.Plugins || {};       // the app's own helpe
     var dbgText = '';
     if(typeof cloud !== 'undefined' && mode==='cloud'){
       var d = cloud.dbg, kinds = Object.keys(d.msgs).map(function(k){ return k+' '+d.msgs[k]; }).join(', ') || 'none';
-      dbgText = '\n--- Listening check (v94) ---'+
+      dbgText = '\n--- Listening check (v95) ---'+
         '\nName help: '+(!state.names ? 'off' : (cloud.namesRefused ? 'REFUSED by the service, running without it' : (cloud.namesSent ? 'sent '+cloud.namesSent : 'nothing sent yet')))+
         '\nMic level now '+d.level.toFixed(3)+', loudest '+d.peak.toFixed(3)+' (voice trigger '+VOICE_RMS+')'+
         '\nAudio pieces: '+d.chunks+' captured, '+d.sent+' sent, '+d.skipped+' held back while talking'+
@@ -4148,6 +4157,16 @@ var NSP = NATIVE && window.Capacitor.Plugins || {};       // the app's own helpe
   function tourClose(){ $('tour').classList.remove('open'); if(!state.tourSeen){ state.tourSeen = true; save(); } }
   (function(){ var n = 0, t0 = 0; $('grownH').addEventListener('click', function(){ var now = Date.now(); if(now - t0 > 3000){ n = 0; t0 = now; } if(++n >= 5){ n = 0; $('fixSec').hidden = !$('fixSec').hidden; } }); })();   // Check and fix is for support: five quick taps on the heading show or hide it
   $('tourBtn').addEventListener('click', tourOpen);
+  /* The full guide (guide.html) opens inside the device, so a grown-up never leaves it, and can be sent on to the care team as a link. */
+  var GUIDE_URL = 'https://myturntotalk.org/guide';
+  $('guideBtn').addEventListener('click', function(){ if(!$('guideFrame').getAttribute('src')) $('guideFrame').setAttribute('src', 'guide.html?in=app'); $('guideMsg').hidden = true; $('guide').classList.add('open'); });
+  $('guideClose').addEventListener('click', function(){ $('guide').classList.remove('open'); });
+  $('guideShare').addEventListener('click', function(){
+    var say = function(t){ $('guideMsg').textContent = t; $('guideMsg').hidden = false; };
+    if(navigator.share){ navigator.share({title:'My Turn To Talk: guide for families and care teams', url:GUIDE_URL}).catch(function(){}); return; }
+    if(navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(GUIDE_URL).then(function(){ say('Link copied: myturntotalk.org/guide'); }, function(){ say('The link is myturntotalk.org/guide'); });
+    else say('The link is myturntotalk.org/guide');
+  });
   $('tourSkip').addEventListener('click', tourClose);
   $('tourBack').addEventListener('click', function(){ tourShow(tourAt - 1); });
   $('tourNext').addEventListener('click', function(){ if(tourAt===TOUR.length - 1) tourClose(); else tourShow(tourAt + 1); });

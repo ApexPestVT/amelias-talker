@@ -455,6 +455,7 @@ const handle = (req, res) => {
   if (rawPath === '/app') { res.writeHead(302, { Location: '/app/' }); return res.end(); }
   // A short address for flyers and boxes. It forwards to the fundraising page, so that page can move without the short address changing.
   if (rawPath === '/donate' || rawPath === '/donate/') { res.writeHead(302, { Location: DONATE_URL, 'Cache-Control': 'private, no-cache' }); return res.end(); }
+  if (rawPath === '/guide' || rawPath === '/guide/') req.url = '/guide.html';   // the guide for families and care teams, at a short address
   const underApp = rawPath.startsWith('/app/');
   if (underApp) req.url = req.url.slice(4);
   const hostName = String(req.headers.host || '').toLowerCase();
