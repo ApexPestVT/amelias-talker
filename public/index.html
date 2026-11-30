@@ -310,6 +310,9 @@ body.typing .scrollcue{display:none}
 .picgrid button img{width:100%;height:100%;object-fit:contain}
 .picgrid button:focus-visible{outline:3px solid #1a5fd0}
 #crop{z-index:12}
+#tour{z-index:13}
+#tourBody{font-size:18px;line-height:1.5;margin:0}
+#tourWhere{font-weight:700}
 .sheet.crop{max-width:560px;gap:12px}
 #cropCv{width:min(100%,48vh);aspect-ratio:1;align-self:center;border-radius:14px;border:3px solid var(--ink);background:#fff;touch-action:none;cursor:grab}
 .sheet.wb > div{display:flex;flex-direction:column;gap:14px}
@@ -408,6 +411,7 @@ body.typing .scrollcue{display:none}
 <div class="panel" id="panel">
   <div class="sheet">
     <h2>Grown-ups</h2>
+    <button class="btn" id="tourBtn" type="button">Quick tour: what everything does</button>
     <details class="sec" open>
       <summary><b>1. Stage and name</b><span>Which board your child sees, and their name</span></summary>
     <div class="row">
@@ -503,7 +507,7 @@ body.typing .scrollcue{display:none}
         <button class="btn" id="picReset" type="button">Use the drawing</button>
       </div>
       <input type="file" id="picFile" accept="image/*" hidden>
-      <small id="picMsg">Photos and word changes stay on this tablet.</small>
+      <small id="picMsg">Photos and word changes are kept on this tablet, and in your saved setup when you are signed in.</small>
       <label for="picFind">Or search the picture library</label>
       <div class="inline">
         <input type="text" id="picFind" autocomplete="off" maxlength="30" placeholder="dog, swim, happy" enterkeyhint="search">
@@ -853,12 +857,23 @@ body.typing .scrollcue{display:none}
   </div>
 </div>
 
+<div class="panel" id="tour" role="dialog" aria-label="Quick tour for grown-ups">
+  <div class="sheet wb">
+    <div>
+      <small id="tourN"></small>
+      <h2 id="tourT"></h2>
+      <p id="tourBody"></p>
+      <small id="tourWhere"></small>
+      <div class="inline wbfoot"><button class="btn" id="tourSkip" type="button">Close</button><button class="btn" id="tourBack" type="button">Back</button><button class="btn primary" id="tourNext" type="button">Next</button></div>
+    </div>
+  </div>
+</div>
 <div class="panel" id="qz" role="dialog" aria-label="About your child">
   <div class="sheet wb">
     <div id="qzHello">
       <h2>Welcome to My Turn</h2>
       <p>A few quick questions for a grown-up, or for the person who will use the device if they can read and type. The answers become their own words and answer choices: their people, their foods, the places they really go.</p>
-      <small>About 2 minutes. Skip anything. Everything can be changed later from the lock menu. The answers stay on this device.</small>
+      <small>About 2 minutes. Skip anything. Everything can be changed later from the lock menu.</small>
       <div class="inline wbfoot"><button class="btn" id="qzNotNow" type="button">Not now</button><button class="btn primary" id="qzStart" type="button">Start</button></div>
     </div>
     <div id="qzStep" hidden>
@@ -1482,7 +1497,7 @@ var NSP = NATIVE && window.Capacitor.Plugins || {};       // the app's own helpe
     {n:5, name:'5. My own sentences', note:'Typing, fixing a sentence before it is said, and saving your own'},
     {n:6, name:'6. Teen and adult words', note:'Adds 96 of the most used everyday words on four pages. Sentences are said word for word'}
   ];
-  var state = { scrollPages:false, ansMode:'big', placeAns:false, buildAns:false, endings:false, about:{}, aboutSeen:false, photosOn:true, onDevice:true, names:true, name:'', stage:2, sentences:true, listen:true, typing:false, ask:'any', kiosk:(navigator.maxTouchPoints||0)>0, glow:true, words:true, modelBtn:true, modeling:false, log:true, repeat:0.8, hold:0, edge:0.05, favs:{}, questions:QUESTIONS_DEFAULT.slice(), mine:[], older:false, smart:false, hc:false, size:'normal', gap:'normal', seeTalk:false, buzz:false, rate:0.9, voiceName:'', taps:[], page:'core',
+  var state = { scrollPages:false, ansMode:'big', placeAns:false, buildAns:false, endings:false, about:{}, aboutSeen:false, tourSeen:false, photosOn:true, onDevice:true, names:true, name:'', stage:2, sentences:true, listen:true, typing:false, ask:'any', kiosk:(navigator.maxTouchPoints||0)>0, glow:true, words:true, modelBtn:true, modeling:false, log:true, repeat:0.8, hold:0, edge:0.05, favs:{}, questions:QUESTIONS_DEFAULT.slice(), mine:[], older:false, smart:false, hc:false, size:'normal', gap:'normal', seeTalk:false, buzz:false, rate:0.9, voiceName:'', taps:[], page:'core',
                 heard:'', heardAt:0, lastSaid:'', speaking:false, spokeEnd:0, timer:null, fresh:true };
   var pics = {}, custom = [], labels = {}, scenes = [], sceneImg = {}, openScene = null, visionOn = false;
   var diag = { voice:'checking', mic:'checking', cloud:'', kiosk:'', vision:'', store:'checking', error:'' };
@@ -1501,7 +1516,7 @@ var NSP = NATIVE && window.Capacitor.Plugins || {};       // the app's own helpe
       if(Array.isArray(saved.questions)) state.questions = saved.questions.filter(function(q){ return typeof q==='string' && q.trim(); }).slice(0, 12);
       state.smart = saved.smart===true;
       state.ansMode = /^(big|place|page)$/.test(saved.ansMode) ? saved.ansMode : (saved.placeAns===true ? 'place' : 'big'); state.placeAns = state.ansMode==='place'; state.buildAns = saved.buildAns===true; state.endings = saved.endings===true;
-      state.photosOn = saved.photosOn!==false; state.aboutSeen = saved.aboutSeen===true; state.scrollPages = saved.scrollPages===true;
+      state.photosOn = saved.photosOn!==false; state.aboutSeen = saved.aboutSeen===true; state.tourSeen = saved.tourSeen===true; state.scrollPages = saved.scrollPages===true;
       if(saved.about && typeof saved.about==='object' && !Array.isArray(saved.about)) Object.keys(saved.about).forEach(function(k){ if(Array.isArray(saved.about[k])) state.about[k] = saved.about[k].filter(function(x){ return typeof x==='string'; }).slice(0, 12); }); state.hc = saved.hc===true; state.seeTalk = saved.seeTalk===true; state.buzz = saved.buzz===true;
       if(saved.size==='pic' || saved.size==='word') state.size = saved.size;
       if(saved.gap==='wide' || saved.gap==='xwide') state.gap = saved.gap;
@@ -1523,7 +1538,7 @@ var NSP = NATIVE && window.Capacitor.Plugins || {};       // the app's own helpe
       if(saved.ask==='any'||saved.ask==='name'||saved.ask==='off') state.ask=saved.ask;
     }
   }catch(e){}
-  function save(){ try{ localStorage.setItem('talker-settings', JSON.stringify({name:state.name,sentences:state.sentences,listen:state.listen,rate:state.rate,stage:state.stage,typing:state.typing,kiosk:state.kiosk,glow:state.glow,words:state.words,modelBtn:state.modelBtn,log:state.log,repeat:state.repeat,names:state.names,onDevice:state.onDevice,hold:state.hold,edge:state.edge,favs:state.favs,ask:state.ask,voiceName:state.voiceName,questions:state.questions,mine:state.mine,older:state.older,smart:state.smart,hc:state.hc,size:state.size,gap:state.gap,seeTalk:state.seeTalk,buzz:state.buzz,photosOn:state.photosOn,scrollPages:state.scrollPages,about:state.about,aboutSeen:state.aboutSeen,ansMode:state.ansMode,buildAns:state.buildAns,endings:state.endings})); }catch(e){}  acctDirty(); }
+  function save(){ try{ localStorage.setItem('talker-settings', JSON.stringify({name:state.name,sentences:state.sentences,listen:state.listen,rate:state.rate,stage:state.stage,typing:state.typing,kiosk:state.kiosk,glow:state.glow,words:state.words,modelBtn:state.modelBtn,log:state.log,repeat:state.repeat,names:state.names,onDevice:state.onDevice,hold:state.hold,edge:state.edge,favs:state.favs,ask:state.ask,voiceName:state.voiceName,questions:state.questions,mine:state.mine,older:state.older,smart:state.smart,hc:state.hc,size:state.size,gap:state.gap,seeTalk:state.seeTalk,buzz:state.buzz,photosOn:state.photosOn,scrollPages:state.scrollPages,about:state.about,aboutSeen:state.aboutSeen,tourSeen:state.tourSeen,ansMode:state.ansMode,buildAns:state.buildAns,endings:state.endings})); }catch(e){}  acctDirty(); }
 
   var dbp = null;
   function db(){
@@ -1561,7 +1576,7 @@ var NSP = NATIVE && window.Capacitor.Plugins || {};       // the app's own helpe
     var dbgText = '';
     if(typeof cloud !== 'undefined' && mode==='cloud'){
       var d = cloud.dbg, kinds = Object.keys(d.msgs).map(function(k){ return k+' '+d.msgs[k]; }).join(', ') || 'none';
-      dbgText = '\n--- Listening check (v92) ---'+
+      dbgText = '\n--- Listening check (v93) ---'+
         '\nName help: '+(!state.names ? 'off' : (cloud.namesRefused ? 'REFUSED by the service, running without it' : (cloud.namesSent ? 'sent '+cloud.namesSent : 'nothing sent yet')))+
         '\nMic level now '+d.level.toFixed(3)+', loudest '+d.peak.toFixed(3)+' (voice trigger '+VOICE_RMS+')'+
         '\nAudio pieces: '+d.chunks+' captured, '+d.sent+' sent, '+d.skipped+' held back while talking'+
@@ -4125,7 +4140,29 @@ var NSP = NATIVE && window.Capacitor.Plugins || {};       // the app's own helpe
     qzShow('qzStep');
   }
   function qzName(){ if(QZ[qzAt].id!=='name') return; state.name = $('qzName').value.trim(); $('nameIn').value = state.name; save(); }
-  function qzLeave(){ if(!$('qzStep').hidden){ qzName(); if($('qzIn').value.trim() && QZ[qzAt].page) qzAdd(); } state.aboutSeen = true; save(); $('qz').classList.remove('open'); renderPicList(); renderFavs(); renderAll(); }
+  function qzLeave(){ if(!$('qzStep').hidden){ qzName(); if($('qzIn').value.trim() && QZ[qzAt].page) qzAdd(); } state.aboutSeen = true; save(); $('qz').classList.remove('open'); renderPicList(); renderFavs(); renderAll(); if(firstUse && !state.tourSeen) tourOpen(); }
+  /* Quick tour for grown-ups: a few cards on what the device does and where each setting lives. Shown once on a brand-new device, and any time from the top of the lock menu. */
+  var TOUR = [
+    {t:'Tap a picture', b:'Tap a picture and the device says the word. At the first stages it then says a full sentence.', w:''},
+    {t:'The grown-ups menu', b:'Press and hold the lock in the top right corner for about 2 seconds. Every setting is in that menu.', w:''},
+    {t:'Show your child how', b:'Say your own sentence out loud and tap a key word as you say it. Hold Show me for one second first, so your taps are not counted as your child\'s.', w:'Show me is at the top of the board.'},
+    {t:'It hears questions', b:'When someone asks your child a question, answers pop up, ready to tap. Nothing heard is saved.', w:'Menu: 2. Listening and questions'},
+    {t:'Six stages', b:'From first words to full sentences. Move up when your child uses most of what is there. Words already learned never change place.', w:'Menu: 1. Stage and name'},
+    {t:'Make it theirs', b:'Add your child\'s own people, foods and places. Change any word or use your own photos.', w:'Menu: 1. About your child, and 4. Words and pictures'},
+    {t:'Fit their hands, eyes and ears', b:'Settings for double taps, resting hands, contrast, picture size and spacing.', w:'Menu: 6. Seeing and hearing, and 7. Touch and child lock'},
+    {t:'Decide with your care team', b:'Your child\'s speech therapist and other specialists know which settings fit. This device does not replace them. The teaching steps and every study are in the menu.', w:'Menu: 9. How to teach and use this, and 10. The research behind this'}
+  ], tourAt = 0;
+  function tourShow(n){
+    tourAt = Math.max(0, Math.min(TOUR.length - 1, n)); var st = TOUR[tourAt];
+    $('tourN').textContent = (tourAt + 1)+' of '+TOUR.length; $('tourT').textContent = st.t; $('tourBody').textContent = st.b;
+    $('tourWhere').textContent = st.w; $('tourWhere').hidden = !st.w; $('tourBack').hidden = tourAt===0; $('tourNext').textContent = tourAt===TOUR.length - 1 ? 'Done' : 'Next';
+  }
+  function tourOpen(){ tourShow(0); $('tour').classList.add('open'); try{ $('tourNext').focus(); }catch(e){} }
+  function tourClose(){ $('tour').classList.remove('open'); if(!state.tourSeen){ state.tourSeen = true; save(); } }
+  $('tourBtn').addEventListener('click', tourOpen);
+  $('tourSkip').addEventListener('click', tourClose);
+  $('tourBack').addEventListener('click', function(){ tourShow(tourAt - 1); });
+  $('tourNext').addEventListener('click', function(){ if(tourAt===TOUR.length - 1) tourClose(); else tourShow(tourAt + 1); });
   function qzOpen(hello){ $('qz').classList.add('open'); if(hello) qzShow('qzHello'); else qzStep(0); }
   $('qzOpen').addEventListener('click', function(){ qzOpen(false); });
   $('qzStart').addEventListener('click', function(){ qzStep(0); });
